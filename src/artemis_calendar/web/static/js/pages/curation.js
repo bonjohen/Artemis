@@ -19,7 +19,7 @@ export async function render(el) {
   const threshold = summary?.threshold || 0.98;
   const topGroups = summary?.top_groups || [];
   const totalDuplicates = summary?.duplicates || 0;
-  const darkCount = darkStats?.dark_count || 0;
+  const darkCount = darkStats?.dark_count ?? null; // null: not measured, so no number is shown
 
   el.innerHTML = `
     ${renderContextBlock('Why this page matters', 'How near-duplicate detection and dark-frame filtering reduce 12,217 mission photos to a pool of visually distinct candidates before scoring and optimization. (Data has been trimed to create a compact demo website.)')}
@@ -39,10 +39,10 @@ export async function render(el) {
         <span class="curation-stat-num">${totalDuplicates.toLocaleString()}</span>
         <span class="curation-stat-label">Near-Duplicates</span>
       </div>
-      <div class="curation-stat">
+      ${darkCount === null ? '' : `<div class="curation-stat">
         <span class="curation-stat-num">${darkCount.toLocaleString()}</span>
         <span class="curation-stat-label">Dark Frames</span>
-      </div>
+      </div>`}
     </section>
 
     <!-- Why Curate -->
@@ -65,7 +65,7 @@ export async function render(el) {
         </div>
         <div class="method-card">
           <h4>Dark Frame Filtering</h4>
-          <p>Pixel-level brightness analysis flags images where 92%+ of pixels fall below brightness 20 (on 0–255 scale). These near-black frames — <strong>${darkCount.toLocaleString()}</strong> of ${total.toLocaleString()} — are excluded from scoring and optimization via the active image filter.</p>
+          <p>Pixel-level brightness analysis flags images where 92%+ of pixels fall below brightness 20 (on 0–255 scale). These near-black frames${darkCount === null ? '' : ` — <strong>${darkCount.toLocaleString()}</strong> of ${total.toLocaleString()} —`} are excluded from scoring and optimization via the active image filter.</p>
         </div>
         <div class="method-card">
           <h4>Master Selection</h4>

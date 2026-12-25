@@ -70,7 +70,7 @@ def fetch_images_page(
             AND c.cluster_type = 'visual'
             AND c.cluster_run_id = {LATEST_VISUAL_CLUSTER_RUN}
         WHERE {where_clause}
-        ORDER BY {order_clause}
+        ORDER BY {order_clause}, d.image_sk
         LIMIT ? OFFSET ?
         """,
         [*params, per_page, offset],

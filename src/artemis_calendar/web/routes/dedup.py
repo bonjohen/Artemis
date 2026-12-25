@@ -139,12 +139,14 @@ def dedup_distribution(
 def dedup_dark_stats(
     conn: duckdb.DuckDBPyConnection = Depends(get_db),  # noqa: B008
 ):
-    """Return count of near-black images excluded by dark pixel filter."""
-    dark_count = conn.execute("SELECT count(*) FROM feature_image_visual WHERE dark_pixel_ratio >= 0.92").fetchone()[0]
+    """Return count of near-black images, or null when dark_pixel_ratio was never measured."""
+    dark_count, measured = conn.execute(
+        "SELECT count(*) FILTER (WHERE dark_pixel_ratio >= 0.92), count(dark_pixel_ratio) FROM feature_image_visual"
+    ).fetchone()
     total = conn.execute("SELECT count(*) FROM dim_image WHERE vote_pool_flag = true").fetchone()[0]
 
     return {
-        "dark_count": int(dark_count),
+        "dark_count": int(dark_count) if measured else None,
         "threshold": 0.92,
         "total_vote_pool": int(total),
     }

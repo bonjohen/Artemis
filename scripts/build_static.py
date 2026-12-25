@@ -6,6 +6,9 @@ Generates a complete static site from the warehouse database by:
 2. Copying the SPA frontend (HTML, CSS, JS)
 3. Injecting a fetch shim that redirects API calls to static JSON files
 4. Rewriting thumbnail URLs to the R2 CDN
+5. Finding near-duplicates and exporting the results. All photos stay on the site
+
+The build works on a temporary copy of the warehouse and never changes the original.
 
 Usage:
     python scripts/build_static.py
@@ -13,7 +16,7 @@ Usage:
 
 Prerequisites:
     - warehouse.duckdb must be populated
-    - pip install .[web]
+    - pip install .[web,site]
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ import argparse
 import json
 import shutil
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -121,10 +125,75 @@ window.fetch=function(u,opts){
 </script>"""
 
 
+# Groups listed on the Curation page, and the members it shows for each
+DEDUP_TOP_GROUPS = 10
+DEDUP_MEMBERS = 12
+
+
+def prepare_warehouse(source: Path, dest: Path) -> None:
+    """Copy the warehouse, add the dedup tables, and clear earlier dedup results.
+
+    With nothing hidden, the image and cluster exports include every photo.
+    """
+    import duckdb
+
+    from artemis_calendar.features.dedup import restore_all
+
+    shutil.copyfile(source, dest)
+    with duckdb.connect(str(dest)) as conn:
+        for name in ("010_create_dedup_tables.sql", "011_add_dark_pixel_ratio.sql"):
+            conn.execute((_project_root / "migrations" / name).read_text(encoding="utf-8"))
+        restore_all(conn)
+
+
+def export_dedup(app, client, warehouse: Path, output: Path) -> dict:
+    """Find near-duplicates in the warehouse copy and write the JSON the pages ask for.
+
+    Run this last: it marks duplicates as hidden, which would shrink later exports.
+    """
+    import duckdb
+
+    from artemis_calendar.features.dedup import find_duplicates
+
+    app.state.db.close()
+    app.state.db = duckdb.connect(str(warehouse))
+    find_duplicates(app.state.db)
+
+    def get(url: str):
+        resp = client.get(url)
+        if resp.status_code != 200:
+            raise RuntimeError(f"{url} returned {resp.status_code}")
+        return resp.json()
+
+    def write(name: str, data) -> None:
+        dest = output / "api" / "dedup" / f"{name}.json"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(json.dumps(data), encoding="utf-8")
+
+    summary = get(f"/api/dedup/summary?top_groups={DEDUP_TOP_GROUPS}")
+    write("summary", {**summary, "all_shown": True})
+    write("distribution", get("/api/dedup/distribution"))
+    write("dark-stats", get("/api/dedup/dark-stats"))
+    for group in summary["top_groups"]:
+        gid = group["group_id"]
+        write(f"groups/{gid}/members", get(f"/api/dedup/groups/{gid}/members?limit={DEDUP_MEMBERS}"))
+    return summary
+
+
 def build_static(base_path: str, output_dir: str) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        _build(base_path, output_dir, Path(tmp) / "warehouse.duckdb")
+
+
+def _build(base_path: str, output_dir: str, warehouse: Path) -> None:
     from starlette.testclient import TestClient
 
+    from artemis_calendar.config.settings import DB_PATH
+    from artemis_calendar.web import db as web_db
     from artemis_calendar.web.app import create_app
+
+    prepare_warehouse(DB_PATH, warehouse)
+    web_db.DB_PATH = warehouse
 
     output = Path(output_dir)
     if output.exists():
@@ -209,6 +278,10 @@ def build_static(base_path: str, output_dir: str) -> None:
             break
         page += 1
 
+    unique = len({img["image_sk"] for img in all_images})
+    if unique != len(all_images):
+        raise RuntimeError(f"Image export has {len(all_images)} rows but {unique} photos: paging repeated some")
+
     images_dir = output / "api" / "images"
     images_dir.mkdir(parents=True, exist_ok=True)
     (images_dir / "all.json").write_text(json.dumps(all_images), encoding="utf-8")
@@ -272,6 +345,10 @@ def build_static(base_path: str, output_dir: str) -> None:
             page += 1
         (clust_dir / f"{cid}.json").write_text(json.dumps(all_members), encoding="utf-8")
     print(f"  {len(clusters)} clusters")
+
+    # --- API: Dedup (last, because it hides duplicates from the queries above) ---
+    dedup = export_dedup(app, client, warehouse, output)
+    print(f"  {dedup['groups']} duplicate groups, {dedup['duplicates']} near-duplicates")
 
     # --- GitHub Pages files ---
     (output / "CNAME").write_text("artemis.johnboen.com", encoding="utf-8")

@@ -310,7 +310,7 @@ async function _loadDedupBanner(el) {
     const d = await r.json();
     if (d.suppressed > 0) {
       const pct = ((d.suppressed / d.total) * 100).toFixed(0);
-      const thumbs = (d.top_groups || []).map(g =>
+      const thumbs = (d.top_groups || []).slice(0, 6).map(g =>
         `<div class="dedup-thumb" title="${g.member_count} near-identical images consolidated">
           <img src="/thumbs/${g.source_image_id}.jpg" alt="${g.source_image_id}" loading="lazy">
           <span class="dedup-thumb-count">${g.member_count}</span>
@@ -322,11 +322,14 @@ async function _loadDedupBanner(el) {
       banner.innerHTML = `
         <div class="dedup-banner-inner">
           <div class="dedup-banner-text">
+            ${d.all_shown ? `All <strong>${d.total.toLocaleString()}</strong> photos are shown.
+            <strong>${d.suppressed.toLocaleString()}</strong> of them (${pct}%) are near-duplicates at
+            ${d.threshold} cosine similarity, in ${d.groups.toLocaleString()} groups.` : `
             <strong>${d.active.toLocaleString()}</strong> unique images shown.
             <strong>${d.suppressed.toLocaleString()}</strong> near-duplicates
             (${pct}% of ${d.total.toLocaleString()}) removed at
             ${d.threshold} cosine similarity
-            across ${d.groups.toLocaleString()} groups.
+            across ${d.groups.toLocaleString()} groups.`}
           </div>
           ${thumbs ? `<div class="dedup-banner-thumbs">${thumbs}</div>` : ''}
         </div>

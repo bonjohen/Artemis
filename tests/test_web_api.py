@@ -20,6 +20,7 @@ def db():
             title TEXT,
             description TEXT,
             vote_pool_flag BOOLEAN DEFAULT true,
+            is_suppressed BOOLEAN DEFAULT false,
             created_at TIMESTAMPTZ DEFAULT now()
         )
     """)
@@ -41,7 +42,25 @@ def db():
             brightness_score DOUBLE,
             contrast_score DOUBLE,
             saturation_score DOUBLE,
-            dominant_color_json TEXT
+            dominant_color_json TEXT,
+            dark_pixel_ratio DOUBLE
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE dedup_image_group (
+            group_id TEXT,
+            master_image_sk BIGINT,
+            member_count INTEGER,
+            similarity_threshold DOUBLE,
+            dedup_run_id TEXT
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE dedup_image_member (
+            group_id TEXT,
+            image_sk BIGINT,
+            similarity_to_master DOUBLE,
+            is_master BOOLEAN
         )
     """)
     conn.execute("""
@@ -91,7 +110,7 @@ def db():
             [13775 + i, 0.5 + i * 0.1, 1500 + i * 10, 3.0 + i * 0.5, 0.6 + i * 0.05, 0.1 + i * 0.02],
         )
         conn.execute(
-            "INSERT INTO feature_image_visual VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO feature_image_visual VALUES (?, ?, ?, ?, ?, NULL)",
             [13775 + i, 0.5 + i * 0.05, 0.4 + i * 0.03, 0.6 + i * 0.02, '{"r":100,"g":150,"b":200}'],
         )
         conn.execute(
@@ -241,6 +260,26 @@ class TestImagesEndpoints:
         r = client.get("/api/images/99999")
         assert r.status_code == 404
 
+    def test_paging_tied_scores_covers_every_image(self, client, db):
+        db.execute("UPDATE mart_image_preference_score SET posterior_mean = 0.2")
+        pages = [client.get(f"/api/images?per_page=2&page={p}").json()["items"] for p in (1, 2, 3)]
+        assert [i["image_sk"] for page in pages for i in page] == [13775 + i for i in range(5)]
+
+    def test_near_duplicates_are_hidden(self, client, db):
+        db.execute("INSERT INTO dedup_image_member VALUES ('g1', 13775, 1.0, true), ('g1', 13776, 0.99, false)")
+        items = client.get("/api/images").json()["items"]
+        assert 13775 in {i["image_sk"] for i in items}
+        assert 13776 not in {i["image_sk"] for i in items}
+
+
+class TestDedupEndpoints:
+    def test_dark_count_is_null_until_measured(self, client, db):
+        assert client.get("/api/dedup/dark-stats").json()["dark_count"] is None
+        db.execute("UPDATE feature_image_visual SET dark_pixel_ratio = 0.5")
+        assert client.get("/api/dedup/dark-stats").json()["dark_count"] == 0
+        db.execute("UPDATE feature_image_visual SET dark_pixel_ratio = 0.95 WHERE image_sk = 13775")
+        assert client.get("/api/dedup/dark-stats").json()["dark_count"] == 1
+
 
 class TestCandidatesEndpoints:
     def test_list_candidates(self, client):
@@ -280,9 +319,10 @@ class TestClustersEndpoints:
         assert data["total"] > 0
         assert all(i["cluster_id"] == 0 for i in data["items"])
 
-    def test_get_cluster_not_found(self, client):
+    def test_unknown_cluster_is_an_empty_page(self, client):
         r = client.get("/api/clusters/999")
-        assert r.status_code == 404
+        assert r.status_code == 200
+        assert r.json() == {"items": [], "total": 0, "page": 1, "pages": 0}
 
 
 class TestStatsEndpoint:

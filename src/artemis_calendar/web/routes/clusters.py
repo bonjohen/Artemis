@@ -107,7 +107,7 @@ def get_cluster(
           AND c.cluster_run_id = {LATEST_VISUAL_CLUSTER_RUN}
           AND d.vote_pool_flag = true
           AND {ACTIVE_IMAGE_FILTER}
-        ORDER BY COALESCE(p.posterior_mean, 0) DESC
+        ORDER BY COALESCE(p.posterior_mean, 0) DESC, d.image_sk
         LIMIT ? OFFSET ?
         """,
         [cluster_id, per_page, offset],
