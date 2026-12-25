@@ -66,14 +66,14 @@ async function renderList(el) {
 
       html += `
         <h2 class="h3" style="margin:var(--s-6) 0 var(--s-4)">${block.title}</h2>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:var(--s-4)">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:var(--s-4)">
       `;
       for (const lesson of blockLessons) {
         const catLabel = CATEGORIES[lesson.category] || lesson.category;
         html += `
           <a href="#/lessons/${lesson.block}/${lesson.file}" class="card" style="display:flex;flex-direction:column;padding:var(--s-5);border:1px solid var(--atlas-rule-soft);border-radius:var(--r-md);text-decoration:none;color:inherit;min-height:160px;transition:background var(--t-fast),border-color var(--t-fast)">
-            <div style="display:flex;justify-content:space-between;margin-bottom:var(--s-3)">
-              <span style="font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--atlas-accent);font-weight:600">Lesson ${lesson.number}</span>
+            <div style="display:flex;flex-wrap:wrap;gap:6px var(--s-2);align-items:flex-start;justify-content:space-between;margin-bottom:var(--s-3)">
+              <span style="font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--atlas-accent);font-weight:600;min-width:0;overflow-wrap:anywhere">Lesson ${lesson.number}</span>
               <span style="font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--atlas-muted);padding:2px 8px;border:1px solid var(--atlas-rule-soft);border-radius:var(--r-pill)">${catLabel}</span>
             </div>
             <div style="font-family:var(--serif);font-size:18px;font-weight:500;line-height:1.3;margin-bottom:6px">${lesson.title}</div>

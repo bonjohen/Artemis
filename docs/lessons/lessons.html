@@ -3,9 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://esm.sh; connect-src 'self' https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://esm.sh; connect-src 'self' https://esm.sh; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:;">
 <title>Lessons Learned — Artemis</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%231A1D24'/><text x='50' y='72' font-size='58' font-family='Georgia' fill='%23D97757' text-anchor='middle' font-style='italic'>A</text></svg>" />
+<meta name="theme-color" content="#F4F1EA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161A" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="system/favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="system/tokens.css" />
 <link rel="stylesheet" href="system/system.css" />
 <style>
@@ -15,7 +17,7 @@
   }
   .hero h1 {
     font-family: var(--serif);
-    font-weight: 400;
+    font-weight: 600;
     font-size: clamp(48px, 6vw, 84px);
     letter-spacing: -.03em;
     line-height: var(--lh-tight);
@@ -23,7 +25,7 @@
   }
   .hero h1 em {
     font-style: italic;
-    font-weight: 300;
+    font-weight: 400;
     color: var(--atlas-ink-2);
   }
   .hero .lede {
@@ -67,8 +69,7 @@
   }
   .lessons-section .section-head h2 {
     font-family: var(--serif);
-    font-style: italic;
-    font-weight: 400;
+    font-weight: 600;
     font-size: 28px;
     letter-spacing: -.01em;
     margin: 0;
@@ -206,9 +207,10 @@
 </head>
 <body>
 
-<nav class="site-nav">
-  <a href="lessons.html" class="brand"><span class="mark"></span> Artemis</a>
+<nav class="site-nav" aria-label="Site">
+  <a href="https://johnboen.com/" class="brand" aria-label="John Boen, johnboen.com">John Boen <svg viewBox="0 0 74 20" aria-hidden="true"><path d="M1 14h34l4-12 5 17 3-6h26"/></svg></a>
   <div class="links">
+    <a href="https://artemis.johnboen.com/">Artemis</a>
     <a href="lessons.html" aria-current="page">Lessons</a>
   </div>
   <div class="nav-actions">

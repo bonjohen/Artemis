@@ -29,7 +29,7 @@ The project sources imagery and voting data from ArtemisTimeline.com, which host
 | CLIP content tagging | `vision/clip_tagger.py` — CLIP zero-shot classification (37 base + 8 derived attributes), sigmoid-calibrated confidence scores, incremental tagging for new attributes |
 | Image deduplication | `features/dedup.py` — CLIP cosine similarity → connected components → master selection. 10,054 suppressed, 2,163 unique retained at 0.98 threshold. Reversible via `restore_all()` |
 | Web app | `web/` — FastAPI + vanilla JS SPA. Image browser (paginated, sort, filter, dedup banner), candidate comparison + detail, cluster spotlights (rep + 5 diverse), stats dashboard, drag-and-drop selection builder with cover checkbox and live scoring. CLI: `serve` |
-| Lessons viewer | `docs/lessons/lessons.html` — static web viewer with card grid, 6 category filters, dark mode. 53 lessons across 6 blocks. `lesson.html` renders markdown via marked.js. Atlas design system |
+| Lessons viewer | `docs/lessons/lessons.html` — static web viewer with card grid, 6 category filters, dark mode. 53 lessons across 6 blocks. `lesson.html` renders markdown via marked.js. Signal look (same tokens as johnboen.com) in `docs/lessons/system/`; `tokens.css` and `system.css` there and in `web/static/css/` are identical copies, so change both |
 | CLI commands | `migrate`, `status`, `collect-metadata`, `load-metadata`, `collect-images`, `generate-votes`, `extract-visual`, `extract-embeddings`, `run-clustering`, `compute-scores`, `optimize`, `render-calendar`, `review-package`, `validate-bias`, `validate-calendar`, `serve`, `run-all` |
 | Tests | 259 passing (pytest), ruff clean |
 
